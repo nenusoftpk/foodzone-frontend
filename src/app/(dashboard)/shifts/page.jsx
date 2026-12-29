@@ -1,0 +1,6 @@
+"use client";
+import CrudPage from "@/features/crud/CrudPage";
+import { StatusBadge } from "@/components/common";
+const fields = [{ name: "name", label: "Shift name", required: true }, { name: "start", label: "Start time", type: "time", required: true }, { name: "end", label: "End time", type: "time", required: true, hint: "Overnight shifts are supported (e.g. 22:00 to 06:00)." }, { name: "breakMinutes", label: "Break (minutes)", type: "number", min: 0, default: 30 }, { name: "active", label: "Active", type: "checkbox", default: true }];
+const columns = [{ accessorKey: "name", header: "Shift" }, { accessorKey: "start", header: "Start" }, { accessorKey: "end", header: "End", cell: ({ row }) => row.original.end <= row.original.start ? `${row.original.end} (next day)` : row.original.end }, { accessorKey: "breakMinutes", header: "Break (min)" }, { accessorKey: "active", header: "Status", cell: ({ getValue }) => <StatusBadge status={getValue() === false ? "inactive" : "active"} /> }];
+export default function Page() { return <CrudPage title="Shifts" subtitle="Morning, evening, night or custom shifts." entity="shifts" module="shifts" singular="shift" addLabel="Add Shift" fields={fields} columns={columns} defaultSort={{ key: "start", dir: "asc" }} deactivatePatch={{ active: false }} />; }

@@ -1,0 +1,55 @@
+"use client";
+import { forwardRef } from "react";
+import { formatMoney } from "@/utils/currency";
+import { fmtDateTime } from "@/utils/dates";
+import { typeLabel } from "@/constants/statuses";
+import { methodLabel } from "@/constants/paymentMethods";
+import { lineTotal } from "@/utils/calculations";
+const W = { "58mm": "58mm", "80mm": "80mm", a4: "190mm" };
+// Customer bill. Never shows estimated purchase price or profit. Uses the order's stored (historical) data.
+const BillPrint = forwardRef(function BillPrint({ order, settings = {}, payments = [], width, kind = "bill" }, ref) {
+  const w = width || settings.receiptWidth || "80mm"; const small = w !== "a4"; const o = order;
+  const row = "flex justify-between gap-2";
+  const isKot = kind === "kot";
+  return (
+    <div ref={ref} className="print-area mx-auto bg-white p-3 font-mono text-[12px] leading-snug text-black shadow" style={{ width: W[w] }}>
+      <div className="text-center">
+        {settings.logo && <img src={settings.logo} alt="" className="mx-auto mb-1 h-12" />}
+        <div className="text-[15px] font-bold">{settings.name || "Restaurant"}</div><div>{settings.address}</div><div>{settings.phone}</div>
+        {settings.headerMessage && <div>{settings.headerMessage}</div>}
+        <div className="my-1 border-t border-dashed border-black" />
+        <div className="font-bold">{isKot ? "KITCHEN ORDER TICKET" : kind === "slip" ? "ORDER SLIP" : "BILL"}</div>
+      </div>
+      <div className={row}><span>Order: {o.orderNo}</span><span>{typeLabel(o.type)}</span></div>
+      <div>{fmtDateTime(o.createdAt)}</div>
+      {o.tableName && <div>{o.floorName} · Table {o.tableName}</div>}
+      <div>Waiter: {o.waiterName || "—"}{!isKot && ` · Cashier: ${o.cashierName || "—"}`}</div>
+      {settings.showCustomer !== false && o.customerName && <div>Customer: {o.customerName} {o.customerPhone}</div>}
+      {o.type === "delivery" && <div>Address: {o.address} {o.area}</div>}
+      <div className="my-1 border-t border-dashed border-black" />
+      {o.items.map((l) => (
+        <div key={l.lineId} className="mb-0.5">
+          <div className={row}><span>{l.qty} × {l.name}</span>{!isKot && <span>{formatMoney(lineTotal(l))}</span>}</div>
+          {!isKot && !small && <div className="pl-3 text-[11px]">@ {formatMoney(l.price)}</div>}
+          {(l.addons || []).map((a) => <div key={a.name} className="pl-3 text-[11px]">+ {a.name}</div>)}
+          {l.note && <div className="pl-3 text-[11px]">Note: {l.note}</div>}
+        </div>
+      ))}
+      {!isKot && (<>
+        <div className="my-1 border-t border-dashed border-black" />
+        <div className={row}><span>Subtotal</span><span>{formatMoney(o.subtotal)}</span></div>
+        {o.discount > 0 && <div className={row}><span>Discount</span><span>-{formatMoney(o.discount)}</span></div>}
+        {settings.showTax !== false && o.tax > 0 && <div className={row}><span>Tax</span><span>{formatMoney(o.tax)}</span></div>}
+        {o.service > 0 && <div className={row}><span>Service charges</span><span>{formatMoney(o.service)}</span></div>}
+        {o.delivery > 0 && <div className={row}><span>Delivery charges</span><span>{formatMoney(o.delivery)}</span></div>}
+        <div className={`${row} text-[14px] font-bold`}><span>GRAND TOTAL</span><span>{formatMoney(o.total)}</span></div>
+        <div className={row}><span>Paid</span><span>{formatMoney(o.paid)}</span></div>
+        <div className={row}><span>Remaining</span><span>{formatMoney(Math.max(0, o.total - o.paid))}</span></div>
+        {settings.showPayments !== false && payments.filter((p) => p.type !== "refund").map((p) => <div key={p.id} className={`${row} text-[11px]`}><span>{methodLabel(p.method)}</span><span>{formatMoney(p.amount)}</span></div>)}
+        {o.cashChange > 0 && <div className={row}><span>Cash change</span><span>{formatMoney(o.cashChange)}</span></div>}
+        <div className="my-1 border-t border-dashed border-black" /><div className="text-center">{settings.footerMessage || "Thank you!"}</div>
+      </>)}
+    </div>
+  );
+});
+export default BillPrint;
