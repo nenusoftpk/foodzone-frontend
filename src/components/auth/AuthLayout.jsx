@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { UtensilsCrossed } from "lucide-react";
-import WhatsAppButton from "./WhatsAppButton";
+import WhatsAppButton from "./WhatsappButton";
 
 // ======================================================
 // ASSET
