@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { UtensilsCrossed } from "lucide-react";
+import WhatsAppButton from "./WhatsAppButton";
 
 // ======================================================
 // ASSET
@@ -109,7 +110,7 @@ export default function AuthLayout({
       />
 
       {/* ================= CONTENT ================= */}
-      <div className="mx-auto flex h-dvh w-full max-w-[1920px] flex-col items-center justify-center gap-4 px-4 py-4 sm:px-6 lg:flex-row lg:justify-end lg:px-10 xl:pr-[7vw]">
+      <div className="mx-auto flex h-dvh w-full max-w-[1920px] flex-col items-center justify-center gap-4 px-4 py-4 max-lg:pb-24 sm:px-6 lg:flex-row lg:justify-end lg:pl-10 lg:pr-24 xl:pr-[max(7vw,6rem)]">
         <section className="flex max-h-full min-h-0 w-full max-w-[460px] flex-col overflow-hidden rounded-3xl border border-white/70 bg-white/90 shadow-2xl backdrop-blur-xl">
           {/* Logo (left) + tabs (centre) */}
           <header className="relative flex shrink-0 items-center justify-between border-b border-border bg-slate-50/80 px-5 py-3 sm:justify-start sm:px-6 [@media(max-height:720px)]:py-2.5">
@@ -140,6 +141,9 @@ export default function AuthLayout({
           )}
         </section>
       </div>
+
+      {/* ================= WHATSAPP ================= */}
+      <WhatsAppButton />
     </div>
   );
 }

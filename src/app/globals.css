@@ -34,3 +34,28 @@
   .print-area { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none !important; }
   .no-print { display: none !important; }
 }
+
+/* ===== WhatsApp floating button ===== */
+.wa-root { bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); animation: wa-enter .7s cubic-bezier(.34,1.56,.64,1) .4s both; }
+.wa-bubble { transform-origin: bottom right; animation: wa-pop .5s cubic-bezier(.34,1.56,.64,1) 1.1s both; }
+.wa-float { animation: wa-float 3.2s ease-in-out infinite; }
+.wa-ring { animation: wa-ring 2.4s ease-out infinite; }
+.wa-ring-late { animation-delay: 1.2s; }
+.wa-icon { animation: wa-wiggle 4s ease-in-out 2s infinite; }
+.wa-shine { left: -40%; transform: skewX(-20deg); animation: wa-shine 3.5s ease-in-out infinite; }
+
+@keyframes wa-enter { from { opacity: 0; transform: translateY(90px) scale(.4) rotate(-25deg); } to { opacity: 1; transform: none; } }
+@keyframes wa-pop { from { opacity: 0; transform: scale(.3) translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes wa-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes wa-ring { from { opacity: .8; transform: scale(1); } to { opacity: 0; transform: scale(1.7); } }
+@keyframes wa-wiggle {
+  0%, 70%, 100% { transform: rotate(0); }
+  74% { transform: rotate(-16deg) scale(1.1); } 78% { transform: rotate(14deg) scale(1.1); }
+  82% { transform: rotate(-10deg); } 86% { transform: rotate(6deg); } 90% { transform: rotate(0); }
+}
+@keyframes wa-shine { 0%, 60% { left: -40%; } 90%, 100% { left: 140%; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .wa-root, .wa-bubble, .wa-float, .wa-ring, .wa-icon, .wa-shine { animation: none; }
+  .wa-ring, .wa-shine { display: none; }
+}

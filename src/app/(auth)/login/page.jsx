@@ -12,6 +12,9 @@ import { Button } from "@/components/common";
 import { ENV } from "@/config/env";
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "@/config/appConfig";
 
+// Account used by the "Demo Login" button
+const DEMO_LOGIN = { email: "adil@gmail.com", password: "Adil@12345", remember: true };
+
 const schema = z.object({
   email: z.string().trim().email("Enter a valid email"),
   password: z.string().min(1, "Enter your password"),
@@ -19,7 +22,7 @@ const schema = z.object({
 });
 
 export default function LoginPage() {
-  const { login, demoLogin, isLoading } = useAuthActions();
+  const { login, isLoading } = useAuthActions();
   const {
     register,
     handleSubmit,
@@ -92,7 +95,11 @@ export default function LoginPage() {
               variant="success"
               icon={User}
               className="w-full !py-2.5"
-              onClick={demoLogin}
+              onClick={() => {
+                setValue("email", DEMO_LOGIN.email);
+                setValue("password", DEMO_LOGIN.password);
+                login(DEMO_LOGIN);
+              }}
               disabled={isLoading}
             >
               Demo Login
@@ -104,32 +111,6 @@ export default function LoginPage() {
           </Button>
         </AuthActions>
 
-        {ENV.enableDemo && (
-          <details className="rounded-lg border border-border bg-white/70 p-2.5 text-[13px]">
-            <summary className="flex cursor-pointer items-center gap-1 font-medium">
-              <Info size={14} /> Demo credentials (demonstration only)
-            </summary>
-            <p className="mt-2 text-muted">
-              Password for all: <b>{DEMO_PASSWORD}</b>
-            </p>
-            <ul className="mt-1 space-y-1">
-              {DEMO_ACCOUNTS.map((a) => (
-                <li key={a.email}>
-                  <button
-                    type="button"
-                    className="text-info hover:underline"
-                    onClick={() => {
-                      setValue("email", a.email);
-                      setValue("password", DEMO_PASSWORD);
-                    }}
-                  >
-                    {a.role}: {a.email}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </details>
-        )}
       </form>
     </AuthLayout>
   );
