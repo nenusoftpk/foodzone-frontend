@@ -27,12 +27,83 @@
   .th { @apply px-3 py-2.5 text-left text-[12px] font-semibold uppercase tracking-wide text-slate-600 bg-slate-100 whitespace-nowrap; }
   .td { @apply px-3 py-2.5 text-[13px] border-t border-border align-middle; }
 }
+/* ===== Print / Thermal Receipt – tight fit, no extra blank space ===== */
 @media print {
-  @page { margin: 4mm; }
-  body * { visibility: hidden !important; }
-  .print-area, .print-area * { visibility: visible !important; }
-  .print-area { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none !important; }
-  .no-print { display: none !important; }
+  @page {
+    margin: 0 !important;          /* remove default browser margins */
+    size: auto;
+  }
+
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    background: white !important;
+  }
+
+  /* Hide everything except the receipt */
+  body * {
+    visibility: hidden !important;
+  }
+
+  .print-area,
+  .print-area * {
+    visibility: visible !important;
+  }
+
+  .print-area {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 3mm 2mm !important;
+    box-shadow: none !important;
+    background: white !important;
+
+    /* Force pure black + bold */
+    color: #000000 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    font-family: Arial, Helvetica, sans-serif !important;
+    font-weight: 700 !important;
+    line-height: 1.25 !important;
+
+    /* Critical: prevent extra blank pages */
+    page-break-after: avoid !important;
+    page-break-inside: avoid !important;
+    break-after: avoid !important;
+    break-inside: avoid !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .print-area * {
+    color: #000000 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  .print-area .font-extrabold,
+  .print-area .font-bold {
+    font-weight: 800 !important;
+  }
+
+  .print-area .border-dashed,
+  .print-area .border-t,
+  .print-area .border-t-2 {
+    border-color: #000000 !important;
+  }
+
+  /* Hide UI that should never print */
+  .no-print,
+  .no-print * {
+    display: none !important;
+    visibility: hidden !important;
+  }
 }
 
 /* ===== WhatsApp floating button ===== */
