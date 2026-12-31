@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { PlayCircle } from "lucide-react";
+import { PlayCircle, Monitor, Smartphone } from "lucide-react";
 import AuthLayout, { AuthActions } from "@/components/auth/AuthLayout";
 import { useAuthActions } from "@/components/auth/useAuthActions";
 import { Field, PasswordInput, TextInput, Checkbox } from "@/components/forms/fields";
@@ -131,19 +131,40 @@ export default function SignupPage() {
           <Checkbox label="I accept the terms and conditions" {...register("terms")} />
         </Field>
 
+
         <AuthActions sticky>
           <Button type="submit" loading={isLoading} className="w-full !py-2.5">
             Create Account
           </Button>
+
           <Button
             type="button"
             variant="danger"
             icon={PlayCircle}
             className="w-full !py-2.5"
-            onClick={videos}
-          >
+            onClick={videos}         >
             Demo Videos
           </Button>
+
+          {/* Desktop + Mobile download buttons */}
+          <div className="grid grid-cols-2 gap-2 pt-1">
+            <a
+              href="/downloads/foodzone.apk"
+              download
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+            >
+              <Smartphone size={15} />
+              Mobile App
+            </a>
+            <a
+              href="/downloads/FoodZone-Setup-1.0.0.exe"
+              download
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50"
+            >
+              <Monitor size={15} />
+              Windows App
+            </a>
+          </div>
         </AuthActions>
       </form>
     </AuthLayout>
