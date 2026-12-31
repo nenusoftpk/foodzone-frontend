@@ -328,8 +328,37 @@ export default function POSPage() {
           {visible.map((it) => {
             const price = it.variants?.length ? Math.min(...it.variants.map((v) => v.price)) : it.price; return (
               <button key={it.id} type="button" onClick={() => pickItem(it)} className={cn("card overflow-hidden text-left transition hover:shadow-md", !it.available && "opacity-50")}>
-                <div className="grid h-24 place-items-center bg-gradient-to-br from-primary-light to-amber-100">{it.image ? <img src={it.image} alt="" className="h-full w-full object-cover" /> : <UtensilsCrossed className="text-amber-500" size={32} />}</div>
-                <div className="p-2.5"><div className="line-clamp-2 min-h-[2.4em] text-[13px] font-semibold leading-tight">{it.name}</div><div className="mt-1 flex items-center justify-between"><span className="font-bold">{it.variants?.length ? "from " : ""}{formatMoney(price)}</span>{it.available ? <span className="grid h-7 w-7 place-items-center rounded-full bg-primary"><Plus size={16} /></span> : <span className="text-[11px] text-danger">Unavailable</span>}</div></div>
+                <div className="relative h-24 w-full overflow-hidden bg-gradient-to-br from-primary-light to-amber-100">
+                  {it.image ? (
+                    <img
+                      src={it.image}
+                      alt=""
+                      className="absolute inset-0 h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="grid h-full w-full place-items-center">
+                      <UtensilsCrossed className="text-amber-500" size={32} />
+                    </div>
+                  )}
+                </div>
+                <div className="p-2.5">
+                  <div className="line-clamp-2 min-h-[2.4em] text-[13px] font-semibold leading-tight">
+                    {it.name}
+                  </div>
+                  <div className="mt-1 flex items-center justify-between">
+                    <span className="font-bold">
+                      {it.variants?.length ? "from " : ""}
+                      {formatMoney(price)}
+                    </span>
+                    {it.available ? (
+                      <span className="grid h-7 w-7 place-items-center rounded-full bg-primary">
+                        <Plus size={16} />
+                      </span>
+                    ) : (
+                      <span className="text-[11px] text-danger">Unavailable</span>
+                    )}
+                  </div>
+                </div>
               </button>);
           })}
           {!visible.length && <div className="col-span-full p-10 text-center text-muted">No items found</div>}</div></div>
