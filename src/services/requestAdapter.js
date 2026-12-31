@@ -98,7 +98,7 @@ function getStoredToken() {
 // ─────────────────────────────────────────────────
 // HTTP helper
 // ─────────────────────────────────────────────────
-async function apiFetch(path, { method = "GET", body, ctx, timeout = 4000 } = {}) {
+async function apiFetch(path, { method = "GET", body, ctx, timeout } = {}) {
   // 1. Immediate offline short-circuit
   if (typeof navigator !== "undefined" && !navigator.onLine) {
     throw e("You are offline", "NETWORK_ERROR", { status: 0 });
@@ -118,9 +118,11 @@ async function apiFetch(path, { method = "GET", body, ctx, timeout = 4000 } = {}
   const token = ctx?.user?.token || getStoredToken();
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  // 2. Abort after a few seconds so we fall back quickly
+  // Longer timeout for image uploads (FormData), shorter for normal JSON
+  const ms = timeout ?? (isForm ? 30000 : 10000);
+
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeout);
+  const timer = setTimeout(() => controller.abort(), ms);
 
   try {
     const res = await fetch(`${ENV.apiUrl.replace(/\/$/, "")}${path}`, {
@@ -143,7 +145,6 @@ async function apiFetch(path, { method = "GET", body, ctx, timeout = 4000 } = {}
 
     return data;
   } catch (err) {
-    // Convert AbortError into a network error so fallback triggers
     if (err.name === "AbortError") {
       throw e("Request timed out", "NETWORK_ERROR", { status: 0 });
     }
@@ -2738,7 +2739,12 @@ export async function requestAdapter(args, ctx) {
       return await handleRemoteEntity(args, ctx);
     } catch (err) {
       if (shouldFallbackToLocal(err)) {
-        console.warn("[requestAdapter] Entity remote failed → local fallback", op, args.entity);
+        console.warn(
+          "[requestAdapter] Entity remote failed → local fallback",
+          op,
+          args.entity,
+          err.message || err
+        );
         return handleLocal(args, ctx);
       }
       throw err;
