@@ -106,9 +106,16 @@ export default function LoginPage() {
             </Button>
           )}
 
-          <Button variant="danger" icon={PlayCircle} className="w-full !py-2.5" onClick={videos}>
-            Demo Videos
-          </Button>
+          <Link href="/demo-videos">
+            <Button
+              type="button"
+              variant="danger"
+              icon={PlayCircle}
+              className="w-full !py-2.5"
+            >
+              Demo Videos
+            </Button>
+          </Link>
 
           {/* Desktop + Mobile download buttons (same style as CarsRent) */}
           <div className="grid grid-cols-2 gap-2 pt-1">
