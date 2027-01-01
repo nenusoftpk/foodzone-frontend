@@ -167,21 +167,78 @@ async function handleRemoteAuth(op, payload, ctx) {
     throw e(`No auth route mapped for op: ${op}`, "NOT_IMPLEMENTED");
   }
 
+  let body = spec.body;
+
+  // Profile update: backend expects multipart with field "avatar"
+  // Frontend sends { name, mobile, photo, userId?, removeImage? }
+  if (op === "updateProfile" || op === "auth.updateProfile") {
+    const p = payload || {};
+    const {
+      photo,
+      avatar,
+      userId,
+      id,
+      removeImage,
+      ...rest
+    } = p;
+    const imageVal = photo !== undefined ? photo : avatar;
+
+    const fields = { ...rest };
+    delete fields.userId;
+    delete fields.id;
+
+    if (imageVal === null || imageVal === "" || removeImage) {
+      fields.removeImage = "true";
+      body = buildFormData(fields, {});
+    } else if (isFileLike(imageVal) || isDataUrl(imageVal)) {
+      body = buildFormData(fields, { avatar: imageVal });
+    } else {
+      // unchanged remote URL — send JSON only (no new file)
+      body = fields;
+    }
+  }
+
+  // changePassword: UI sends { current, next } → backend expects { currentPassword, newPassword }
+  if (op === "changePassword" || op === "auth.changePassword") {
+    const p = payload || {};
+    body = {
+      currentPassword: p.currentPassword ?? p.current ?? "",
+      newPassword: p.newPassword ?? p.next ?? p.password ?? "",
+    };
+  }
+
   const res = await apiFetch(spec.path, {
     method: spec.method,
-    body: spec.body,
+    body,
     ctx,
   });
 
+  const rawUser = res.user ?? res.data?.user ?? null;
+  const user = rawUser
+    ? {
+      ...rawUser,
+      id: String(rawUser._id || rawUser.id || ""),
+      photo: normalizeImageUrl(rawUser.avatar || rawUser.photo),
+      avatar: normalizeImageUrl(rawUser.avatar || rawUser.photo),
+      mobile: rawUser.mobile || rawUser.phone || "",
+      businessName:
+        rawUser.businessName ||
+        rawUser.business?.name ||
+        "",
+      designation: rawUser.designation || rawUser.jobTitle || "",
+    }
+    : rawUser;
+
   return {
     data: {
-      user: res.user ?? res.data?.user,
+      user,
       permissions: res.permissions ?? res.data?.permissions,
       business: res.business ?? res.data?.business,
       subscription: res.subscription ?? res.data?.subscription,
       message: res.message ?? res.data?.message,
       token: res.token ?? res.data?.token ?? res.accessToken,
       ...res,
+      user,
     },
   };
 }
@@ -1438,6 +1495,78 @@ function mapAdvanceIn(row) {
   };
 }
 
+
+// ─────────────────────────────────────────────────
+// Image / FormData helpers (multer expects real files)
+// ─────────────────────────────────────────────────
+function isFileLike(v) {
+  if (v == null) return false;
+  if (typeof File !== "undefined" && v instanceof File) return true;
+  if (typeof Blob !== "undefined" && v instanceof Blob) return true;
+  return false;
+}
+
+function isDataUrl(v) {
+  return typeof v === "string" && /^data:[^;]+;base64,/.test(v);
+}
+
+function isRemoteUrl(v) {
+  return typeof v === "string" && /^(https?:)?\/\//.test(v);
+}
+
+/** Convert data URL → Blob (for FormData append) */
+function dataUrlToBlob(dataUrl) {
+  const m = String(dataUrl).match(/^data:([^;]+);base64,(.+)$/);
+  if (!m) return null;
+  const mime = m[1] || "image/png";
+  const b64 = m[2];
+  const bin = atob(b64);
+  const arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return new Blob([arr], { type: mime });
+}
+
+/**
+ * Build FormData from a plain object.
+ * - fileFields: { formFieldName: value } where value is File|Blob|dataURL
+ * - other keys are appended as strings
+ */
+function buildFormData(fields, fileFields = {}) {
+  const fd = new FormData();
+
+  Object.entries(fileFields).forEach(([key, val]) => {
+    if (val == null || val === "") return;
+    if (isFileLike(val)) {
+      const name = val.name || `${key}.png`;
+      fd.append(key, val, name);
+    } else if (isDataUrl(val)) {
+      const blob = dataUrlToBlob(val);
+      if (blob) fd.append(key, blob, `${key}.png`);
+    }
+  });
+
+  Object.entries(fields || {}).forEach(([key, val]) => {
+    if (val === undefined || val === null) return;
+    if (isFileLike(val) || isDataUrl(val)) return;
+    if (typeof val === "boolean" || typeof val === "number") {
+      fd.append(key, String(val));
+    } else if (typeof val === "object") {
+      fd.append(key, JSON.stringify(val));
+    } else {
+      fd.append(key, String(val));
+    }
+  });
+
+  return fd;
+}
+
+function normalizeImageUrl(v) {
+  if (v == null || v === "") return null;
+  if (typeof v === "string") return v;
+  if (typeof v === "object") return v.url || v.secure_url || v.path || null;
+  return null;
+}
+
 // ─────────────────────────────────────────────────
 // Settings mapping
 // ─────────────────────────────────────────────────
@@ -1449,7 +1578,7 @@ function mapSettingsIn(row) {
     id: String(row._id || row.id || "settings"),
     // Business
     name: row.name || row.businessName || "",
-    logo: row.logo || null,
+    logo: normalizeImageUrl(row.logo),
     address: row.address || "",
     phone: row.phone || row.mobile || "",
     email: row.email || "",
@@ -2556,10 +2685,24 @@ const REMOTE_OPS = {
   },
 
   saveSettings: async (payload, ctx) => {
-    const body = mapSettingsOut(payload || {});
+    const raw = mapSettingsOut(payload || {});
+    const { logo, ...rest } = raw || {};
+
+    // Backend: PATCH /api/settings + multer field "logo"
+    let body;
+    if (isFileLike(logo) || isDataUrl(logo)) {
+      body = buildFormData(rest, { logo });
+    } else {
+      body = { ...rest };
+      if (logo === null || logo === "") {
+        body.removeLogo = true;
+        body.logo = null;
+      }
+      // if logo is already a remote URL, omit it so backend keeps existing logo
+    }
 
     const res = await apiFetch("/api/settings", {
-      method: "PUT",          // or PATCH depending on your backend
+      method: "PATCH",   // ← must be PATCH (backend has no PUT)
       body,
       ctx,
     });
